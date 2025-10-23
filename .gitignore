@@ -1,0 +1,39 @@
+# Dependencies
+/node_modules
+/functions/node_modules
+
+# Build output
+/dist
+/dist-ssr
+/functions/lib
+
+# Local Secrets / Config (CRITICAL)
+/functions/.env
+/functions/.env.*
+/functions/.runtimeconfig.json
+*.local
+
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-error.log*
+yarn-debug.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# Lockfiles
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+
+# IDEs/System
+.vscode/
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?

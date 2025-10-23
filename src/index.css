@@ -1,0 +1,90 @@
+@import "tailwindcss";
+
+/* === WIDGET POSITIONING AND STYLING === */
+
+.chat-launcher-button {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background-color: #14293D; /* Match header color */
+  border: none;
+  color: white;
+  box-shadow: 0 4px 12px rgba(0,0,0,.25);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2147483646; /* One less than window */
+  transition: transform 0.2s ease-out;
+}
+
+.chat-launcher-button:hover {
+    transform: scale(1.1);
+}
+
+.chat-window {
+  /* Mobile-first: scrolls with the page */
+  position: absolute;
+  top: 0;
+  right: 0;
+  min-height: 100%;
+  width: 100%;
+  max-width: 100%;
+  z-index: 2147483647; /* Max z-index */
+  box-shadow: -5px 0 25px rgba(0,0,0,.15);
+  transform: translateX(100%);
+  animation: slideIn 0.4s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+}
+
+/* Desktop: Fixed position, full height */
+@media (min-width: 768px) {
+  .chat-window {
+    position: fixed;
+    height: 100vh;
+    min-height: 0; /* Override mobile min-height */
+    max-width: 64rem; /* 1024px */
+  }
+}
+
+
+@keyframes slideIn {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+/* === CUSTOM VERTICAL SCROLLBARS === */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #cbd5e0; /* gray-400 */
+  border-radius: 3px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #a0aec0; /* gray-500 */
+}
+
+/* === CUSTOM HORIZONTAL SCROLLBARS === */
+.custom-scrollbar-horizontal::-webkit-scrollbar {
+  height: 6px;
+}
+.custom-scrollbar-horizontal::-webkit-scrollbar-track {
+  background: transparent;
+}
+.custom-scrollbar-horizontal::-webkit-scrollbar-thumb {
+  background: #4a5568; /* gray-600 */
+  border-radius: 3px;
+}
+.custom-scrollbar-horizontal::-webkit-scrollbar-thumb:hover {
+  background: #718096; /* gray-500 */
+}
