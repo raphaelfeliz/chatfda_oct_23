@@ -42,7 +42,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import type { Product, ChatMessage, CurrentQuestion } from './types';
 import { MessageSender } from './types';
 import { productData } from './product_data';
-// import { getAIResponseAndFacets } from './services/geminiService'; // Using the mock for now
+import { getAIResponseAndFacets } from './services/geminiService'; // Using the mock for now
 import { calculateNextStep } from './logic/filterLogic'; // Imported from separate file
 import Breadcrumbs from './components/Breadcrumbs';
 import ChatInterface from './components/ChatInterface';
