@@ -3,19 +3,19 @@ FILE PATH:
 C:\dev\aiStudio\widget_prototype_V2.1\widget_poc_v3\src\ProductAdvisor.tsx
 
 FILE PURPOSE:
-This component acts as the main "Brain" of the product advisor application. 
+This component acts as the main "Brain" of the product advisor application.
 It manages all application state (selected facets, chat history, current question)
-and orchestrates the interaction between the deterministic filtering logic 
-(calculateNextStep) and the AI service (geminiService). It renders the full 
+and orchestrates the interaction between the deterministic filtering logic
+(calculateNextStep) and the AI service (geminiService). It renders the full
 two-panel UI (Breadcrumbs/Chat and Questions/Results).
 
 FILE SUMMARY:
 This component holds the primary state using `useState`. It calls `calculateNextStep`
-to drive the filtering process based on user selections (`handleSelectOption`). 
-It also handles free-text input by calling the (mocked) `getAIResponseAndFacets` 
-service and feeding extracted facets back into the state machine (`handleSendMessage`). 
-The UI dynamically renders either the next question (`FacetQuestion`) or the final 
-product list (`ProductResult`).
+to drive the filtering process based on user selections (`handleSelectOption`).
+It also handles free-text input by calling the live `getAIResponseAndFacets`
+service and feeding extracted facets back into the state machine (`handleSendMessage`),
+filtering out nulls. The UI dynamically renders either the next question
+(`FacetQuestion`) or the final product list (`ProductResult`).
 
 IMPORTS:
 - React hooks (`useState`, `useEffect`, `useCallback`)
@@ -32,8 +32,9 @@ CHANGE HISTORY (ALWAYS UPDATE HERE):
 - [2025-10-23] Initial creation based on target App.tsx (4.5.2). Renamed component.
 - [2025-10-23] Extracted `calculateNextStep` to logic/filterLogic.ts.
 - [2025-10-23] Corrected type-only imports for verbatimModuleSyntax.
+- [2025-10-24] (FIX) Added filtering for null values from AI extractedFacets before calling processStateTransition to fix TS2345 build error.
 
-NOTE: This file was originally named App.tsx in the target project. 
+NOTE: This file was originally named App.tsx in the target project.
 It has been renamed to ProductAdvisor.tsx to avoid conflict with our existing App.tsx wrapper.
 */
 
@@ -42,7 +43,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import type { Product, ChatMessage, CurrentQuestion } from './types';
 import { MessageSender } from './types';
 import { productData } from './product_data';
-import { getAIResponseAndFacets } from './services/geminiService'; // Using the mock for now
+import { getAIResponseAndFacets } from './services/geminiService'; // Now calls the live service
 import { calculateNextStep } from './logic/filterLogic'; // Imported from separate file
 import Breadcrumbs from './components/Breadcrumbs';
 import ChatInterface from './components/ChatInterface';
@@ -63,6 +64,7 @@ const ProductAdvisor: React.FC<AppProps> = ({ onClose }) => {
   }, {} as Record<string, string | null>);
 
   const [selectedFacets, setSelectedFacets] = useState<Record<string, string | null>>(initialFacets);
+  // tempExtractedFacets still holds only strings, as it's the output of the state machine
   const [tempExtractedFacets, setTempExtractedFacets] = useState<Record<string, string>>({});
   const [chatHistory, setChatHistory] = useState<ChatMessage[]>([
     { sender: MessageSender.BOT, text: "Olá! Sou um assistente especialista em esquadrias de alumínio. Como posso ajudar você com portas e janelas?" }
@@ -75,6 +77,7 @@ const ProductAdvisor: React.FC<AppProps> = ({ onClose }) => {
 
   const processStateTransition = useCallback((
     currentSelections: Record<string, string | null>,
+    // This function still expects only strings for temp facets
     currentTemp: Record<string, string>
   ) => {
     // calculateNextStep is now imported
@@ -87,7 +90,7 @@ const ProductAdvisor: React.FC<AppProps> = ({ onClose }) => {
     } = calculateNextStep(currentSelections, currentTemp);
 
     setSelectedFacets(newSelections);
-    setTempExtractedFacets(newTempFacets);
+    setTempExtractedFacets(newTempFacets); // Output from calculateNextStep is Record<string, string>
     setFilteredProducts(nextFilteredProducts);
     setCurrentQuestion(nextQuestion);
     setIsFinished(nextIsFinished);
@@ -97,7 +100,7 @@ const ProductAdvisor: React.FC<AppProps> = ({ onClose }) => {
 
   // This effect runs once on mount to calculate the initial state and post the first question.
   useEffect(() => {
-    const { nextQuestion } = processStateTransition(initialFacets, {});
+    const { nextQuestion } = processStateTransition(initialFacets, {}); // Initial temp is empty
     if (nextQuestion) {
       const firstQuestionMessage: ChatMessage = {
         sender: MessageSender.BOT,
@@ -112,6 +115,7 @@ const ProductAdvisor: React.FC<AppProps> = ({ onClose }) => {
   const handleSelectOption = (attribute: string, value: string) => {
     const currentSelectionsWithNewOption = { ...selectedFacets, [attribute]: value };
 
+    // When selecting an option, pass the current temp facets from state
     const { nextQuestion } = processStateTransition(currentSelectionsWithNewOption, tempExtractedFacets);
 
     if (nextQuestion) {
@@ -148,13 +152,34 @@ const ProductAdvisor: React.FC<AppProps> = ({ onClose }) => {
     setIsLoadingAI(true);
 
     const availableFacets = productData.facets.filter(f => selectedFacets[f.attribute] === null);
-    // Call the (currently mocked) AI service
-    const { knowledgeBaseAnswer, humanHandoffMessage, extractedFacets, talkToHuman } = await getAIResponseAndFacets(message, availableFacets, filteredProducts);
+    // Call the LIVE AI service
+    const {
+        knowledgeBaseAnswer,
+        humanHandoffMessage,
+        // extractedFacets here can be Record<string, string | null>
+        extractedFacets,
+        talkToHuman
+    } = await getAIResponseAndFacets(message, availableFacets, filteredProducts);
 
-    const futureTempFacets = { ...tempExtractedFacets, ...extractedFacets };
+    // --- START FIX [2025-10-24] ---
+    // Combine temporary facets from previous state machine run with newly extracted ones from AI
+    // The result might contain nulls: Record<string, string | null>
+    const combinedTempFacets = { ...tempExtractedFacets, ...extractedFacets };
 
-    // Run the state machine again with potentially new facets from AI
-    const { nextQuestion } = processStateTransition(selectedFacets, futureTempFacets);
+    // Filter out null values before passing to the state machine, which expects Record<string, string>
+    const validFutureTempFacets: Record<string, string> = {};
+    for (const key in combinedTempFacets) {
+      // Use Object.prototype.hasOwnProperty.call for safer iteration
+      if (Object.prototype.hasOwnProperty.call(combinedTempFacets, key) && combinedTempFacets[key] !== null) {
+        // Type assertion is okay here because we explicitly checked for null
+        validFutureTempFacets[key] = combinedTempFacets[key] as string;
+      }
+    }
+    // --- END FIX ---
+
+
+    // Run the state machine again with potentially new facets from AI, using the filtered object
+    const { nextQuestion } = processStateTransition(selectedFacets, validFutureTempFacets);
 
     setIsLoadingAI(false);
 
@@ -188,7 +213,7 @@ const ProductAdvisor: React.FC<AppProps> = ({ onClose }) => {
     if (talkToHuman && humanHandoffMessage) {
        // Avoid duplicate handoff message if already queued
        if (messageQueue.length === 0 || messageQueue[messageQueue.length - 1] !== humanHandoffMessage) {
-         messageQueue.push(humanHandoffMessage);
+          messageQueue.push(humanHandoffMessage);
        }
     }
 
@@ -213,7 +238,7 @@ const ProductAdvisor: React.FC<AppProps> = ({ onClose }) => {
       sendQueuedMessages();
     } else if (!nextQuestion && !isFinished) {
         // Handle case where AI didn't provide an answer, didn't extract facets,
-        // and there's no next question (e.g., confused AI state)
+        // and there's no next question (e.g., confused AI state, or plain text fallback)
         const fallbackMessage: ChatMessage = { sender: MessageSender.BOT, text: "Não entendi bem. Poderia tentar descrever de outra forma ou escolher uma das opções?" };
         setChatHistory(prev => [...prev, fallbackMessage]);
     }
@@ -228,7 +253,7 @@ const ProductAdvisor: React.FC<AppProps> = ({ onClose }) => {
       ]);
 
       // Recalculate state from initial facets
-      const { nextQuestion } = processStateTransition(initialFacets, {});
+      const { nextQuestion } = processStateTransition(initialFacets, {}); // Initial temp is empty
       if (nextQuestion) {
            setChatHistory(prev => [...prev, { sender: MessageSender.BOT, text: nextQuestion.facet.title }]);
       }
@@ -261,6 +286,7 @@ const ProductAdvisor: React.FC<AppProps> = ({ onClose }) => {
       'material': 'Material',
       'largura': 'Largura',
       'folhasNumber': 'Nº de Folhas',
+      'cor': 'Cor', // Added missing 'cor'
     };
 
     productData.facets.forEach(facet => {
