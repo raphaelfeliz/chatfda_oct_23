@@ -1,3 +1,4 @@
+// C:\dev\aiStudio\widget_prototype_V2.1\widget_poc_v3\functions\.eslintrc.js
 module.exports = {
   root: true,
   env: {
@@ -20,10 +21,13 @@ module.exports = {
     // ---------------------
     sourceType: "module",
   },
-ignorePatterns: [
-  "/lib/**/*", // Ignore built files.
-  ".eslintrc.js", // Ignore this file itself.
-],
+  ignorePatterns: [
+    "/lib/**/*", // Ignore built files.
+    ".eslintrc.js", // Ignore this file itself.
+    // --- NEW EXCLUSION ---
+    "src/product_data.ts", // Exclude data file with expected lint issues.
+    // ---------------------
+  ],
   plugins: [
     "@typescript-eslint",
     "import",
@@ -35,4 +39,4 @@ ignorePatterns: [
     "max-len": ["error", {"code": 120}],
     "linebreak-style": "off", // Add this line
   },
-}; 
+};
