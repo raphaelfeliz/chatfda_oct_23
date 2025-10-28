@@ -1,4 +1,4 @@
-import { ProductData } from './types';
+import { ProductData } from './types.js';
 
 export const productData: ProductData = {
   "facets": [

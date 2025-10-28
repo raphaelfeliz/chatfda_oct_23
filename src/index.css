@@ -3,6 +3,7 @@
 /* === WIDGET POSITIONING AND STYLING === */
 
 .chat-launcher-button {
+  /* This remains fixed to the viewport */
   position: fixed;
   bottom: 20px;
   right: 20px;
@@ -17,8 +18,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 2147483646; /* One less than window */
+  z-index: 2147483646; /* One less than host/window */
   transition: transform 0.2s ease-out;
+  pointer-events: auto;
 }
 
 .chat-launcher-button:hover {
@@ -26,29 +28,17 @@
 }
 
 .chat-window {
-  /* Mobile-first: scrolls with the page */
-  position: absolute;
-  top: 0;
-  right: 0;
-  min-height: 100%;
-  width: 100%;
-  max-width: 100%;
-  z-index: 2147483647; /* Max z-index */
-  box-shadow: -5px 0 25px rgba(0,0,0,.15);
-  transform: translateX(100%);
+  height: 100%; 
+  width: 100%; 
+  display: flex;
+  flex-direction: column;
+  background-color: #f0f2f5; /* Adjust background as needed */
+  box-shadow: -5px 0 25px rgba(0,0,0,.15); 
+  transform: translateX(100%); /* Start off-screen */
   animation: slideIn 0.4s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+  overflow: hidden; 
+  pointer-events: auto;
 }
-
-/* Desktop: Fixed position, full height */
-@media (min-width: 768px) {
-  .chat-window {
-    position: fixed;
-    height: 100vh;
-    min-height: 0; /* Override mobile min-height */
-    max-width: 64rem; /* 1024px */
-  }
-}
-
 
 @keyframes slideIn {
   from {
@@ -60,6 +50,7 @@
 }
 
 /* === CUSTOM VERTICAL SCROLLBARS === */
+/* Keep these as they apply to elements *inside* your components */
 .custom-scrollbar::-webkit-scrollbar {
   width: 6px;
 }
@@ -75,6 +66,7 @@
 }
 
 /* === CUSTOM HORIZONTAL SCROLLBARS === */
+/* Keep these as well */
 .custom-scrollbar-horizontal::-webkit-scrollbar {
   height: 6px;
 }

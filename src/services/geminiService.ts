@@ -15,6 +15,7 @@ decoupled Gemini Cloud Function. It performs:
 - 2025-10-24: (FIX) Removed unused 'MessageSender' value import.
 - 2025-10-24: Applied VSCode cleanup (input sanitization, runtime validation).
 - 2025-10-24: (REVERT BREAKING CHANGE) Re-enabled Authorization header required by our specific Cloud Function.
+- 2025-10-28: Added detailed logging around fetch call for debugging.
 */
 
 // Import types needed from the v4.0 project (only Facet and Product now)
@@ -37,7 +38,7 @@ export interface AIExtractionResponse {
 // Get API credentials from .env file
 const API_URL = import.meta.env.VITE_API_URL;
 const API_KEY = import.meta.env.VITE_WIDGET_API_KEY; // Read the key for the header
-console.log("DEBUG: VITE_WIDGET_API_KEY loaded as:", API_KEY); // <-- ADD THIS LINE
+console.log("DEBUG: VITE_WIDGET_API_KEY loaded as:", API_KEY);
 
 // Define the exact JSON structure we need the AI to return
 // This MUST match the AIExtractionResponse type
@@ -152,6 +153,12 @@ export const getAIResponseAndFacets = async (
       return networkErrorResponse;
     }
 
+    const requestBody = { prompt: engineeredPrompt };
+    // --- ADDED LOG ---
+    console.log(`DEBUG: Sending request to ${API_URL}`);
+    console.log(`DEBUG: Request Body:`, JSON.stringify(requestBody, null, 2)); // Log formatted JSON
+    // ---------------
+
     const response = await fetch(API_URL, {
       method: 'POST',
       headers: {
@@ -162,11 +169,7 @@ export const getAIResponseAndFacets = async (
         Authorization: `Bearer ${API_KEY}`,
         // --- END REVERT ---
       },
-      body: JSON.stringify({
-        prompt: engineeredPrompt,
-        // We could even use a better model for this complex task
-        // model: "gemini-1.5-pro"
-      }),
+      body: JSON.stringify(requestBody),
     });
 
     if (!response.ok) {
@@ -180,6 +183,11 @@ export const getAIResponseAndFacets = async (
     // 5. Read the response as text and try to parse JSON safely.
     const text = await response.text();
     const contentType = response.headers.get('content-type') || '';
+
+    // --- ADDED LOG ---
+    console.log(`DEBUG: Received response with Content-Type: ${contentType}`);
+    console.log(`DEBUG: Raw Response Body:`, text);
+    // ---------------
 
     if (contentType.includes('application/json')) {
       try {
